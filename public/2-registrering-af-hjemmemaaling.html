@@ -26,6 +26,8 @@
 
 <form id="maalingForm">
 
+    <fieldset class="formular-gruppe">
+    <legend>Måling</legend>
     <label for="dato">Dato og tidspunkt</label>
     <input type="datetime-local" id="dato" required>
 
@@ -38,7 +40,9 @@
 
 <label for="puls">Puls</label>
 <input type="number" id="puls" placeholder="slag/min" required>
-
+</fieldset>
+<fieldset class="formular-gruppe">
+    <legend>Din oplevelse</legend>
 <label for="symptomer">Symptomer</label>
 <textarea id="symptomer" placeholder="Beskriv eventuelle symptomer"></textarea>
 
@@ -49,10 +53,14 @@
     <option value="okay">Okay</option>
     <option value="daarlig">Dårlig</option>
 </select>
-
-<label for="note">Note</label>
+</fieldset>
+    
+<fieldset class="formular-gruppe">
+    <legend>Supplerende oplysninger</legend>
+    <label for="note">Note</label>
 
 <textarea id="note" placeholder="Skriv en note"></textarea>
+</fieldset>
 
 
 <button type="submit">Gem måling</button>
