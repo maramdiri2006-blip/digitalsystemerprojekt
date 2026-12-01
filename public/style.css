@@ -393,3 +393,27 @@ textarea {
 .patientdetaljer td:first-child {
   white-space: nowrap;
 }
+
+/* LOGOUTKNAP */
+
+header:has(#logoutBtn) {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#logoutBtn {
+    background-color: white;
+    color: #315371;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    width: auto;
+}
+
+#logoutBtn:hover {
+    background-color: #e2e8f0;
+}

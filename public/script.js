@@ -98,78 +98,61 @@ function visMaaling(prefix, maaling) {
 
 
 // Benin - Login-side
-// Demologin til testpatienter, ikke egentlig adgangskontrol.
+// Login-side
 
-let valgtRolle = "";
-
-const patientKnap = document.getElementById("patientKnap");
-const personaleKnap = document.getElementById("personaleKnap");
 const loginForm = document.getElementById("loginForm");
 
-if (patientKnap && personaleKnap && loginForm) {
-  // Et besøg på login-siden nulstiller patientvalget.
+if (loginForm) {
   sessionStorage.removeItem("valgtPatientId");
 
-  patientKnap.addEventListener("click", function () {
-    valgtRolle = "patient";
-    patientKnap.classList.add("valgt");
-    personaleKnap.classList.remove("valgt");
-  });
-
-  personaleKnap.addEventListener("click", function () {
-    valgtRolle = "personale";
-    personaleKnap.classList.add("valgt");
-    patientKnap.classList.remove("valgt");
-  });
-
-  loginForm.addEventListener("submit", function (event) {
+  loginForm.addEventListener("submit", async function (event) {
     event.preventDefault();
 
     const brugernavn = document
-      .getElementById("brugernavn")
-      .value.trim()
-      .toLowerCase();
+      .getElementById("brugernavn").value.trim();
 
-    const password = document.getElementById("password").value;
+    const password = document
+      .getElementById("password").value;
 
-    if (valgtRolle === "") {
-      alert("Vælg Patient eller Sundhedspersonale");
-      return;
-    }
+    try {
+      const svar = await fetch("/api/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          brugernavn,
+          password
+        })
+      });
 
-    if (valgtRolle === "patient" && password === "1234") {
-      const testPatienter = {
-        erik: 1,
-        testpatient2: 2
-      };
+      const bruger = await svar.json();
 
-      const patientId = testPatienter[brugernavn];
+      if (!svar.ok) {
+        alert(bruger.error || "Login mislykkedes");
+        return;
+      }
 
-      if (patientId === 1 || patientId === 2) {
+      if (bruger.rolle === "patient") {
         sessionStorage.setItem(
           "valgtPatientId",
-          String(patientId)
+          String(bruger.patient_id)
         );
 
         window.location.href =
           "2-registrering-af-hjemmemaaling.html";
-        return;
+
+      } else if (bruger.rolle === "personale") {
+        sessionStorage.removeItem("valgtPatientId");
+
+        window.location.href =
+          "4-sundhedspersonalets-patientoversigt.html";
       }
+
+    } catch (fejl) {
+      alert("Der opstod en fejl ved login");
+      console.error(fejl);
     }
-
-    if (
-      valgtRolle === "personale" &&
-      brugernavn === "personale" &&
-      password === "1234"
-    ) {
-      sessionStorage.removeItem("valgtPatientId");
-
-      window.location.href =
-        "4-sundhedspersonalets-patientoversigt.html";
-      return;
-    }
-
-    alert("Forkert brugernavn eller adgangskode");
   });
 }
 
@@ -751,4 +734,28 @@ function tegnGraf(holderId, maalinger, serier, enhed) {
   }
 
   holder.appendChild(svg);
+}
+
+// LOGOUT
+
+const logoutBtn = document.getElementById("logoutBtn");
+
+if (logoutBtn) {
+  logoutBtn.addEventListener("click", async () => {
+    try {
+      const response = await fetch("/api/logout", {
+        method: "POST"
+      });
+
+      if (!response.ok) {
+        throw new Error("Logout mislykkedes");
+      }
+
+      sessionStorage.removeItem("valgtPatientId");
+      window.location.href = "index.html";
+
+    } catch (fejl) {
+      alert("Kunne ikke logge ud. Prøv igen.");
+    }
+  });
 }
