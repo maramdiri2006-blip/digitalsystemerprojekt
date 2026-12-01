@@ -47,7 +47,15 @@
 <textarea id="symptomer" placeholder="Beskriv eventuelle symptomer"></textarea>
 
 <label for="tilstand">Hvordan har du det?</label>
-<select id="tilstand" required>
+<p class="formular-hjaelp" id="tilstand-hjaelp">
+    Vælg det, der bedst beskriver, hvordan du har det lige nu. 
+    <br> 
+    <strong>God:</strong> Jeg føler mig godt tilpas.<br> 
+    <strong>Okay:</strong> Jeg har det nogenlunde. <br> 
+    <strong>Dårlig:</strong> Jeg føler mig utilpas. 
+     </p> 
+    
+<select id="tilstand aria-describedby="tilstand-hjaelp" required>
     <option value="">Vælg tilstand</option>
     <option value="god">God</option>
     <option value="okay">Okay</option>
