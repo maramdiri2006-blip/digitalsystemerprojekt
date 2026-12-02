@@ -106,6 +106,7 @@ textarea {
     margin-top: 0;
     border-bottom: 1px solid #d5e2ea;
     padding-bottom: 12px;
+    font-size: 22px;
 }
 
 .patientdetaljer section:first-of-type {
@@ -460,4 +461,17 @@ header:has(#logoutBtn) {
     width: auto;
     margin-top: 0;
     margin-left: 10px;
+}
+.tilbage-link {
+    display: inline-block;
+    margin-bottom: 20px;
+    padding: 8px 14px;
+    background-color: #175678;
+    color: white;
+    border-radius: 8px;
+    text-decoration: none;
+}
+
+.tilbage-link:hover {
+    background-color: #3498db;
 }
