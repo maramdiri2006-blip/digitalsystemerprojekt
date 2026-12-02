@@ -12,13 +12,32 @@ function formaterDato(dato) {
   return new Date(dato).toLocaleString("da-DK");
 }
 
-function hentValgtPatientId() {
-  const patientId = Number(
-    sessionStorage.getItem("valgtPatientId")
-  );
+async function hentAktuelBruger() {
+  const svar = await fetch("/api/me", {
+    cache: "no-store"
+  });
 
-  if (patientId === 1 || patientId === 2) {
-    return patientId;
+  if (svar.status === 401) {
+    return null;
+  }
+
+  if (!svar.ok) {
+    throw new Error("Loginstatus kunne ikke hentes");
+  }
+
+  return svar.json();
+}
+
+async function hentValgtPatientId() {
+  const bruger = await hentAktuelBruger();
+
+  if (
+    bruger &&
+    bruger.rolle === "patient" &&
+    Number.isInteger(bruger.patient_id) &&
+    bruger.patient_id > 0
+  ) {
+    return bruger.patient_id;
   }
 
   return null;
@@ -103,7 +122,7 @@ function visMaaling(prefix, maaling) {
 const loginForm = document.getElementById("loginForm");
 
 if (loginForm) {
-  sessionStorage.removeItem("valgtPatientId");
+
 
   loginForm.addEventListener("submit", async function (event) {
     event.preventDefault();
@@ -133,21 +152,14 @@ if (loginForm) {
         return;
       }
 
-      if (bruger.rolle === "patient") {
-        sessionStorage.setItem(
-          "valgtPatientId",
-          String(bruger.patient_id)
-        );
+     if (bruger.rolle === "patient") {
+  window.location.href =
+    "2-registrering-af-hjemmemaaling.html";
 
-        window.location.href =
-          "2-registrering-af-hjemmemaaling.html";
-
-      } else if (bruger.rolle === "personale") {
-        sessionStorage.removeItem("valgtPatientId");
-
-        window.location.href =
-          "4-sundhedspersonalets-patientoversigt.html";
-      }
+} else if (bruger.rolle === "personale") {
+  window.location.href =
+    "4-sundhedspersonalets-patientoversigt.html";
+}
 
     } catch (fejl) {
       alert("Der opstod en fejl ved login");
@@ -162,13 +174,23 @@ if (loginForm) {
 const maalingForm = document.getElementById("maalingForm");
 
 if (maalingForm) {
-  if (!hentValgtPatientId()) {
-    window.location.replace("index.html");
-  } else {
+  hentValgtPatientId().then((patientId) => {
+    if (!patientId) {
+      window.location.replace("index.html");
+      return;
+    }
     maalingForm.addEventListener("submit", async function (event) {
       event.preventDefault();
 
-      const patientId = hentValgtPatientId();
+  let patientId;
+
+try {
+  patientId = await hentValgtPatientId();
+} catch (fejl) {
+  alert("Loginstatus kunne ikke hentes. Prøv igen.");
+  console.error(fejl);
+  return;
+}
 
       if (!patientId) {
         alert("Log ind som testpatient først");
@@ -222,7 +244,7 @@ if (maalingForm) {
 
         window.location.href =
           "3-patientens-maaleoversigt.html";
-      } catch (fejl) {
+        } catch (fejl) {
         alert(fejl.message);
       } finally {
         if (gemKnap) {
@@ -230,7 +252,10 @@ if (maalingForm) {
         }
       }
     });
-  }
+  }).catch((fejl) => {
+    alert("Loginstatus kunne ikke hentes");
+    console.error(fejl);
+  });
 }
 
 
@@ -239,15 +264,13 @@ if (maalingForm) {
 async function visSenesteMaaling() {
   rydMaaling("vis");
   saetTekst("visDato", "Henter målinger…");
-
-  const patientId = hentValgtPatientId();
+try {
+  const patientId = await hentValgtPatientId();
 
   if (!patientId) {
     window.location.replace("index.html");
     return;
   }
-
-  try {
     const maalinger = await hentJson(
       `/api/patients/${patientId}/maalinger`
     );
@@ -751,7 +774,6 @@ if (logoutBtn) {
         throw new Error("Logout mislykkedes");
       }
 
-      sessionStorage.removeItem("valgtPatientId");
       window.location.href = "index.html";
 
     } catch (fejl) {
