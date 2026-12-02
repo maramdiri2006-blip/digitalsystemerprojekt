@@ -7,6 +7,7 @@ const session = require("express-session");
 const pgSession = require("connect-pg-simple")(session);
 const db = require("./repositories/db");
 const bcrypt = require("bcryptjs");
+const { hentBruger } = require("./repositories/users");
 
 const app = express();
 
@@ -82,33 +83,12 @@ try {
 
 app.use(express.static(require("path").join(__dirname, "public")));
 
-// TESTBRUGERE MED TILKNYTTEDE ROLLER
 
-const brugere = [
-  {
-    brugernavn: "erik",
-  passwordHash: "$2b$12$Pm6d9ZblIWhjaquO2Cv9F.DAT4K9XF.JoYEoCKuXHfL3jiQPRHS9i",
-    rolle: "patient",
-    patient_id: 1
-  },
-  {
-    brugernavn: "testpatient2",
-    passwordHash: "$2b$12$2JNkgXXIx6luXhjMMlIdS.RMfJaGfA5V06wXjvElxt4VC.SIafexy",
-    rolle: "patient",
-    patient_id: 2
-  },
-  {
-    brugernavn: "personale",
-    passwordHash: "$2b$12$BDdajn.4pX2/McpUfUAfquS9PN6JmDREM2IMFPgFfwKiFaDAenx2u",
-    rolle: "personale",
-    patient_id: null
-  }
-];
 
 
 // LOGIN
 
-app.post("/api/login", (req, res) => {
+app.post("/api/login", async (req, res) => {
   const { brugernavn, password } = req.body ?? {};
 
   if (
@@ -122,46 +102,57 @@ app.post("/api/login", (req, res) => {
     });
   }
 
- const bruger = brugere.find(
-  (b) =>
-    b.brugernavn === brugernavn.trim().toLowerCase()
-);
+  try {
+    const bruger = await hentBruger(
+      brugernavn.trim().toLowerCase()
+    );
 
-  if (!bruger || !bcrypt.compareSync(password, bruger.passwordHash)) {
-    return res.status(401).json({
-      error: "Forkert brugernavn eller adgangskode"
-    });
-  }
-
- req.session.regenerate((fejl) => {
-  if (fejl) {
-    return res.status(500).json({
-      error: "Session kunne ikke oprettes"
-    });
-  }
-
-  req.session.bruger = {
-    brugernavn: bruger.brugernavn,
-    rolle: bruger.rolle,
-    patient_id: bruger.patient_id
-  };
-
-  req.session.save((fejl) => {
-    if (fejl) {
-      return res.status(500).json({
-        error: "Session kunne ikke gemmes"
+    if (
+      !bruger ||
+      !(await bcrypt.compare(password, bruger.password_hash))
+    ) {
+      return res.status(401).json({
+        error: "Forkert brugernavn eller adgangskode"
       });
     }
 
-    res.status(200).json({
-      besked: "Login gennemført",
-      brugernavn: bruger.brugernavn,
-      rolle: bruger.rolle,
-      patient_id: bruger.patient_id
-    });
-  });
-});
+    req.session.regenerate((fejl) => {
+      if (fejl) {
+        return res.status(500).json({
+          error: "Session kunne ikke oprettes"
+        });
+      }
 
+      req.session.bruger = {
+        id: bruger.id,
+        brugernavn: bruger.brugernavn,
+        rolle: bruger.rolle,
+        patient_id: bruger.patient_id
+      };
+
+      req.session.save((fejl) => {
+        if (fejl) {
+          return res.status(500).json({
+            error: "Session kunne ikke gemmes"
+          });
+        }
+
+        res.status(200).json({
+          besked: "Login gennemført",
+          brugernavn: bruger.brugernavn,
+          rolle: bruger.rolle,
+          patient_id: bruger.patient_id
+        });
+      });
+    });
+
+  } catch (fejl) {
+    console.error("Fejl ved login:", fejl.message);
+
+    return res.status(500).json({
+      error: "Der opstod en fejl ved login"
+    });
+  }
 });
 // LOGOUT
 
@@ -191,6 +182,19 @@ function kraevLogin(req, res, next) {
 
   next();
 }
+// LOGINSTATUS
+
+app.get("/api/me", kraevLogin, (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+
+  res.status(200).json({
+    id: req.session.bruger.id,
+    brugernavn: req.session.bruger.brugernavn,
+    rolle: req.session.bruger.rolle,
+    patient_id: req.session.bruger.patient_id
+  });
+});
+
 
 function kraevPersonale(req, res, next) {
   if (req.session.bruger?.rolle !== "personale") {
