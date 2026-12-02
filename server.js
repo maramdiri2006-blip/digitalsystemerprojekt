@@ -238,6 +238,11 @@ app.post("/api/maalinger", kraevLogin, async (req, res) => {
       error: "Udfyld patient-ID, dato, blodtryk og puls",
     });
   }
+  if (!["god", "okay", "daarlig"].includes(maaling.tilstand)) {
+    return res.status(400).json({
+      error: "Vælg en gyldig tilstand: God, Okay eller Dårlig",
+    });
+  }
 
   try {
     const gemtMaaling = await gemMaaling(maaling);
